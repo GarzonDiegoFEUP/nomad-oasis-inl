@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Script to generate a .env file with a random API secret
+# Script to generate a .env file with the shared Oasis API secrets
 
 # Get the directory where the script is located and go to parent directory
 PARENT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,12 +17,14 @@ if [ -f "$ENV_FILE" ]; then
     fi
 fi
 
-# Generate a random 64-character API secret using openssl
+# Generate independent random 64-character secrets using openssl
 API_SECRET=$(openssl rand -hex 32)
+NORTH_SERVICE_TOKEN=$(openssl rand -hex 32)
 
 # Create the .env file and check for errors
 if ! cat > "$ENV_FILE" << EOF
 NOMAD_SERVICES_API_SECRET='$API_SECRET'
+NOMAD_NORTH_HUB_SERVICE_API_TOKEN='$NORTH_SERVICE_TOKEN'
 EOF
 then
     echo "Error: Failed to write to $ENV_FILE" >&2
@@ -31,6 +33,6 @@ then
 fi
 
 echo "✓ $ENV_FILE file created successfully!"
-echo "✓ Generated a 64-character API secret."
+echo "✓ Generated two independent 64-character secrets."
 echo ""
 echo "You can now run 'docker compose up -d' to start NOMAD Oasis."

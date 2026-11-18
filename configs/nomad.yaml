@@ -1,6 +1,8 @@
 services:
   api_host: "nomad-sadewasser.inl.local"
-  api_base_path: "/nomad-oasis"
+  api_port: 443
+  api_base_path: "/backend"
+  https: true
   admin_user_id: "2a497944-a042-45d1-9ec5-cd450c3d8950"
   upload_limit: 100
 
@@ -50,6 +52,7 @@ plugins:
           short_description: INL Jupyter Notebook server (with INL plugins pre-installed).
 
 north:
+  enable_new_hub_api: true
   tools:
     # Hide the built-in default "Jupyter Notebook" tool (id: jupyter). It uses
     # the stock upstream image, which does NOT have our plugins (nomad-analysis,
@@ -60,7 +63,7 @@ north:
 
 meta:
   deployment: "oasis"
-  deployment_url: "https://nomad-sadewasser.inl.local/nomad-oasis/api"
+  deployment_url: "https://nomad-sadewasser.inl.local/backend/api/v1"
   maintainer_email: "me@my-oasis.org"
 
 logstash:

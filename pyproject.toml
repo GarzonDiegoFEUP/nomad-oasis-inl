@@ -20,7 +20,7 @@ dynamic = ["version"]
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
-dependencies = ["nomad-lab[infrastructure]>=1.4.1"]
+dependencies = ["nomad-lab[infrastructure]==2.0.1"]
 
 
 [project.urls]
@@ -29,7 +29,8 @@ repository = "https://github.com/garzondiegofeup/nomad-oasis-inl"
 [project.optional-dependencies]
 # Add your plugins to the list below.
 plugins = [
- "nomad-north-jupyter>=0.2.1",
+ "nomad-north-jupyter>=0.2.6",
+ "nomad-gui==2.0.1",
  "nomad-material-processing>=1.0.0",
  "nomad-measurements @ git+https://github.com/GarzonDiegoFEUP/nomad-measurements",
  "nomad-inl-base @ git+https://github.com/GarzonDiegoFEUP/nomad-inl-base.git",
@@ -53,22 +54,22 @@ dev = ["nomad-lab[infrastructure, dev]"]
 extra-index-url = [
   "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple",
 ]
-prerelease = "explicit"
+prerelease = "if-necessary-or-explicit"
 constraint-dependencies = [
-  "flatdict>=4.1.0",
+  # "flatdict>=4.1.0",
   # nomad-lab 1.4.1 patches optimade.server.logger with nomad.app.optimade_logger
   # which only exports LOGGER (not get_logger). optimade>=1.3.0 switched from
   # mongomock to real pymongo for ENTRY_COLLECTIONS which hangs at import time
   # before infrastructure.setup() connects MongoDB. optimade 1.2.x uses mongomock
   # (in-memory) so neither issue applies. The upstream nomad-distro-template
   # also resolves to 1.2.4. Pin here to stay compatible.
-  "optimade<1.3.0",
+  # "optimade<1.3.0",
   # h5grove 3.0.0 (2026-02-16) changed open_file_with_error_fallback to use
   # @contextmanager, making it a closure with 1 free var. nomad 1.4.1's
   # h5grove_app.py replaces __code__ on that function, which fails with
   # ValueError when the free-var counts don't match. Pin to <3.0.0 until
   # nomad fixes the monkey-patch to use functools.wraps or direct assignment.
-  "h5grove<3.0.0",
+  # "h5grove<3.0.0",
   # starlette 1.0.0 (2026-03-22) removed on_startup/on_shutdown attributes from
   # starlette.routing.Router. optimade 1.2.x uses a bare Router (not APIRouter)
   # in optimade.server.routers.landing, and fastapi's include_router() still
@@ -85,9 +86,9 @@ constraint-dependencies = [
   # Pin fastapi below the 0.137.0 refactor (not just <1.0.0) until optimade's
   # landing.py switches to APIRouter or fastapi restores compatibility with
   # bare Starlette routers.
-  "fastapi<0.137.0",
-  "starlette<1.0.0",
-  "uvicorn[standard]==0.30.6",
+  # "fastapi<0.137.0",
+  # "starlette<1.0.0",
+  # "uvicorn[standard]==0.30.6",
 ]
 
 [tool.setuptools.packages.find]

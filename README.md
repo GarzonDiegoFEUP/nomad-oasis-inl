@@ -75,9 +75,16 @@ Below are instructions for how to deploy this NOMAD Oasis distribution
 
     ```
     NOMAD_SERVICES_API_SECRET='***'
+    NOMAD_NORTH_HUB_SERVICE_API_TOKEN='***'
     ```
 
-    Make sure the `NOMAD_SERVICES_API_SECRET` is at least 32 characters long.
+    Make sure both secrets are strong, unique values of at least 32 characters.
+    `NOMAD_NORTH_HUB_SERVICE_API_TOKEN` is shared by the Oasis app and NORTH
+    Hub and must be kept private.
+
+    If you already have a `.env` file, add a new, independently generated
+    `NOMAD_NORTH_HUB_SERVICE_API_TOKEN` value to it; do not overwrite your
+    existing `NOMAD_SERVICES_API_SECRET`.
 
     If you have bash available you can run this script:
 
@@ -269,7 +276,12 @@ be generated.
 
 ## The Jupyter image
 
-In addition to the Docker image for running the oasis, this repository also builds a custom NORTH image for running a jupyter hub with the installed plugins.
+The published Oasis image includes the standalone NORTH 2 runtime. Compose runs the
+NOMAD app and NORTH Hub as separate services from this same image; NORTH remains a
+separate process/container because it manages Jupyter servers through Docker.
+
+The repository also builds a separate custom image for the Jupyter servers spawned
+by NORTH.
 This image has been added to the [`configs/nomad.yaml`](configs/nomad.yaml) during the initialization of this repository and should therefore already be available in your Oasis under "Analyze / NOMAD Remote Tools Hub / jupyter"
 
 We currently use `quay.io/jupyter/base-notebook:2025-04-14` as our base image for Jupyter (see Dockerfile). While it includes the necessary Python packages, it does not come with `R` or `Julia` pre-installed.

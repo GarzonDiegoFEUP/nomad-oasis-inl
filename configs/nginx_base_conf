@@ -48,9 +48,16 @@ location @docs404redirect {
     return 302 /nomad-oasis/docs/404.html;
 }
 
-location ~ \/gui\/(service-worker\.js|meta\.json)$ {
+location = /backend/gui/v2/config.js {
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0' always;
+    proxy_pass http://app:8000;
+}
+
+location ~ \/gui\/.*(service-worker\.js|meta\.json|config\.js)$ {
+    proxy_hide_header Cache-Control;
     add_header Last-Modified $date_gmt;
-    add_header Cache-Control 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0';
+    add_header Cache-Control 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0' always;
     if_modified_since off;
     expires off;
     etag off;
@@ -68,7 +75,7 @@ location ~ /api/v1/.*/download {
     proxy_pass http://app:8000;
 }
 
-location /nomad-oasis/north/ {
+location /backend/north/ {
     client_max_body_size 500m;
     proxy_pass http://north:9000;
 
@@ -83,4 +90,8 @@ location /nomad-oasis/north/ {
     proxy_set_header X-Scheme $scheme;
 
     proxy_buffering off;
+}
+
+location ^~ /nomad-oasis/north/ {
+    rewrite ^/nomad-oasis/north/(.*)$ /backend/north/$1 permanent;
 }

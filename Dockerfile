@@ -5,10 +5,14 @@
 # https://docs.docker.com/engine/reference/builder/
 
 ARG PYTHON_VERSION=3.12
-ARG UV_VERSION=0.7
+ARG UV_VERSION=0.9
 ARG JUPYTER_VERSION=2025-04-14
 
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv_image
+
+# Keep the standalone NORTH 2 runtime in the same published Oasis image. The
+# app and hub still run as separate Compose services with different commands.
+FROM ghcr.io/fairmat-nfdi/nomad-north:2.0.1@sha256:78f0f60b3765e84870127d9d905cf68d121f56bddb5d9c3525494fe9fb520ad1 AS north_runtime
 
 FROM python:${PYTHON_VERSION}-slim AS base
 
@@ -147,10 +151,9 @@ RUN mkdir -p /app/.volumes/fs \
  && mkdir nomad \
  && cp /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/jupyterhub_config.py nomad/
 
-# Replace the default jupyterhub config with our patched version.
-# The patch adds NOMAD_NORTH_INTERNAL_CLIENT_URL support so spawned containers
-# can reach the API via the internal Docker service name.
-# Copy to both locations: app root (for reference) and venv (where JupyterHub actually reads it)
+# Preserve the custom configuration for the legacy NOMAD NORTH hub. The hub
+# command reads the working-directory copy; the package copy is kept as well.
+# The bundled standalone NORTH 2 runtime uses /srv/jupyterhub/jupyterhub_config.py.
 COPY --chown=nomad:${UID} nomad/jupyterhub_config.py nomad/jupyterhub_config.py
 RUN cp /app/nomad/jupyterhub_config.py /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/jupyterhub_config.py \
  && chown nomad:${UID} /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/jupyterhub_config.py
@@ -167,6 +170,43 @@ COPY --chown=nomad:${UID} --from=cpu_action_builder /opt/venv /opt/venv
 FROM final AS gpu_action_final
 
 COPY --chown=nomad:${UID} --from=gpu_action_builder /opt/venv /opt/venv
+
+# Unified Oasis image: retain NORTH's own Ubuntu/Python runtime and layer the
+# Oasis application on top. The app's Python runtime is copied separately so
+# the two virtual environments remain independent.
+FROM north_runtime AS oasis_north
+
+WORKDIR /app
+
+COPY --from=final /usr/local /usr/local
+COPY --from=final /opt /opt
+COPY --from=final /app /app
+COPY --from=final /lib/x86_64-linux-gnu/libcrypto.so.3 /opt/oasis-openssl/libcrypto.so.3
+COPY --from=final /lib/x86_64-linux-gnu/libssl.so.3 /opt/oasis-openssl/libssl.so.3
+
+ENV PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv \
+    LD_LIBRARY_PATH=/opt/oasis-openssl \
+    PATH="/opt/venv/bin:/srv/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+RUN apt-get update \
+ && apt-get install --yes --quiet --no-install-recommends \
+      libgomp1 \
+      libmagic1 \
+      curl \
+      zip \
+      unzip \
+      nodejs \
+ && mkdir -p /data \
+ && chown -R 1000:1000 /data /srv/jupyterhub \
+ && rm -rf /var/lib/apt/lists/* /var/log/* /var/tmp/* ~/.npm
+
+COPY scripts/patch_north_sensitive_logging.py /tmp/patch_north_sensitive_logging.py
+RUN /srv/venv/bin/python /tmp/patch_north_sensitive_logging.py \
+ && rm -f /tmp/patch_north_sensitive_logging.py
+
+EXPOSE 8000 9000
+VOLUME /app/.volumes/fs
 
 
 FROM quay.io/jupyter/base-notebook:${JUPYTER_VERSION} AS jupyter_builder

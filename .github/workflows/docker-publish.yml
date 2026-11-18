@@ -121,7 +121,7 @@ jobs:
           # - gpu-action
         include:
           - service: app
-            target: final
+            target: oasis_north
             image_suffix: ""
           - service: jupyter
             target: jupyter
