@@ -56,6 +56,9 @@ extra-index-url = [
 ]
 prerelease = "if-necessary-or-explicit"
 constraint-dependencies = [
+  # pytest 9.2's approx handling breaks Pint scalar quantity assertions in
+  # nomad-material-processing tests; keep CI on pytest 9.1 until upstream fixes them.
+  "pytest<9.2",
   # "flatdict>=4.1.0",
   # nomad-lab 1.4.1 patches optimade.server.logger with nomad.app.optimade_logger
   # which only exports LOGGER (not get_logger). optimade>=1.3.0 switched from

@@ -1,0 +1,2 @@
+# Keep pytest below 9.2 until nomad-material-processing adapts Pint scalar assertions.
+pytest<9.2

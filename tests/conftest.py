@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 import pytest
 from nomad.client import api
 from nomad.config import config
+from pydantic import SecretStr
 
 
 if TYPE_CHECKING:
@@ -13,7 +14,11 @@ if TYPE_CHECKING:
 def auth():
     from nomad.client import Auth
 
-    return Auth(user=config.client.user, password=config.client.password, from_api=True)
+    password = config.client.password
+    if isinstance(password, SecretStr):
+        password = password.get_secret_value()
+
+    return Auth(user=config.client.user, password=password, from_api=True)
 
 
 def make_request_with_retry(

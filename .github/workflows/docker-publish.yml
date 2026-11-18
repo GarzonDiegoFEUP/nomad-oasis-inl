@@ -93,6 +93,11 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      - name: Export plugin test constraints
+        run: |
+          uv export --frozen --quiet --no-hashes --no-emit-project --extra plugins -o requirements.txt
+          cat configs/ci-test-constraints.txt >> requirements.txt
+
       - name: Run plugin tests
         env:
           PLUGIN_TESTS_CI_NODE_INDEX: ${{ matrix.group }}
