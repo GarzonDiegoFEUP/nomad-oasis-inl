@@ -274,6 +274,20 @@ plugins = [
 Once the changes have been committed to the main branch, the new image will automatically
 be generated.
 
+### Temporary archive edit safeguard
+
+The app image applies a version- and source-checked NOMAD 2.0.1 patch to reject
+edits that would create gaps in repeated subsections or edit fields inside a
+missing or null repeated subsection. Such requests return HTTP 400 without
+persisting the batch. Clients creating a new subsection must add it explicitly
+before editing its fields; some previously accepted edits may now be rejected.
+
+This safeguard does not persist recipe-derived steps, repair existing entries,
+or validate every explicit replacement payload. The recipe persistence fix and
+regression requirements are described in [plugin-spin-coating-recipe-handoff.md](plugin-spin-coating-recipe-handoff.md).
+Review or remove the temporary patch when upgrading NOMAD or adopting an upstream
+fix; its source and version checks intentionally fail the image build on drift.
+
 ## The Jupyter image
 
 The published Oasis image includes the standalone NORTH 2 runtime. Compose runs the

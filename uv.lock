@@ -5291,7 +5291,7 @@ wheels = [
 [[package]]
 name = "nomad-inl-base"
 version = "0.1.0"
-source = { git = "https://github.com/GarzonDiegoFEUP/nomad-inl-base.git#06c1d6b109124cd6e783ad747d1d2cb132b98cc0" }
+source = { git = "https://github.com/GarzonDiegoFEUP/nomad-inl-base.git#756dcd126a311fcec98aeec2241c40f9df1e3cfe" }
 dependencies = [
     { name = "galvani" },
     { name = "lmfit" },

@@ -110,11 +110,37 @@ jobs:
             --with "nomad-plugin-tests" \
             nomad-plugin-tests --plugins-to-skip "$PLUGINS_STRING"
 
+  archive_edit_tests:
+    name: Test archive edit safety
+    needs: update-lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          submodules: true
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Run isolated archive edit tests
+        run: >-
+          uv run --frozen --extra plugins --with "pytest<9.2"
+          pytest -q --disable-warnings -p no:cacheprovider
+          tests/test_archive_edit_sparse_patch.py
+          tests/test_spin_coating_edit_reproduction.py
+          tests/test_spin_coating_in_memory_processing.py
+
   # Job 3: Build and Push Docker Image
   build:
     name: Build Docker Image
     runs-on: ubuntu-latest
-    needs: update-lockfile
+    needs: [update-lockfile, archive_edit_tests]
 
     strategy:
       fail-fast: false
