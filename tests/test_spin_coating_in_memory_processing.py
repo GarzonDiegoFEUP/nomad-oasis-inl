@@ -325,10 +325,11 @@ def test_post_entry_edit_persists_synthetic_raw_and_requests_processing(
         assert_tasks_match_steps(processed)
         processed.metadata.apply_archive_metadata(processed)
     else:
-        assert len(errors) == 1
-        assert isinstance(errors[0][2]['exc_info'], AttributeError)
-        with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'm_traverse'"):
-            processed.metadata.apply_archive_metadata(processed)
+        assert not errors
+        assert len(processed.data.steps) == 6
+        assert [type(step) for step in processed.data.steps] == STEP_TYPES
+        assert_tasks_match_steps(processed)
+        processed.metadata.apply_archive_metadata(processed)
 
 
 def test_disposable_full_processing_reproduction_and_materialized_control():
@@ -349,44 +350,26 @@ def test_disposable_full_processing_reproduction_and_materialized_control():
     ]
     assert archive.data.apply_recipe is False
     assert context.loads == [(RECIPE_ID, UPLOAD_ID, context.installation_url)]
-    # Activity builds its workflow before the plugin applies the recipe.
-    assert len(archive.workflow2.tasks) == 0
+    # The fixed plugin applies recipe steps before Activity.normalize().
+    assert_tasks_match_steps(archive)
     list(archive.m_traverse())
 
     materialized_steps = deepcopy(archive.data.m_to_dict()['steps'])
     assert materialized_steps == original_recipe['data']['steps']
-    # A second normalization of the same in-memory archive sees the copied steps.
-    events = normalize(archive)
-    assert not [event for event in events if event[0] == 'error']
-    assert_tasks_match_steps(archive)
-    assert archive.data.m_to_dict()['steps'] == materialized_steps
 
     sparse_raw = deepcopy(raw)
     edit_fourth_step(sparse_raw)
     assert sparse_raw['data']['steps'] == [None, None, None, {'solution': SOLUTION}]
     sparse = parse_memory(sparse_raw, context, ENTRY_ID)
-    assert sparse.data.m_to_dict()['steps'] == sparse_raw['data']['steps']
     events = normalize(sparse)
-    errors = [event for event in events if event[0] == 'error']
-    assert len(errors) == 1
-    assert errors[0][1] == 'could not normalize section'
-    assert errors[0][2]['section'] == 'INLSpinCoating'
-    assert isinstance(errors[0][2]['exc_info'], AttributeError)
-    assert str(errors[0][2]['exc_info']) == "'NoneType' object has no attribute 'to_task'"
-    assert len(sparse.data.steps) == 4
-    assert sparse.data.steps[:3] == [None, None, None]
-    assert sparse.data.m_to_dict()['steps'] == sparse_raw['data']['steps']
-    assert sparse.data.apply_recipe is True
-    assert len(sparse.workflow2.tasks) == 0
-    # The interface returns and logs completion after the section error is caught.
-    assert sum(
-        event == 'ran normalizer' and details.get('normalizer') == 'NormalizerInterface'
-        for _, event, details in events
-    ) == 2
-    with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'm_traverse'"):
-        list(sparse.m_traverse())
-    with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'm_traverse'"):
-        sparse.metadata.apply_archive_metadata(sparse)
+    assert not [event for event in events if event[0] == 'error']
+    assert len(sparse.data.steps) == 6
+    assert [type(step) for step in sparse.data.steps] == STEP_TYPES
+    assert sparse.data.steps[3].solution[0].solution_volume.magnitude == 0.075
+    assert sparse.data.apply_recipe is False
+    assert_tasks_match_steps(sparse)
+    list(sparse.m_traverse())
+    sparse.metadata.apply_archive_metadata(sparse)
 
     control_raw = deepcopy(raw)
     control_raw['data']['steps'] = deepcopy(materialized_steps)

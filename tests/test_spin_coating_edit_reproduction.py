@@ -79,7 +79,7 @@ def test_sparse_edit_is_repaired_by_fixed_recipe_application():
     assert len(archive.data.steps) == 6
     assert isinstance(archive.data.steps[3], INLSpinCoatingStep)
     assert archive.data.steps[3].speed.magnitude == 2000.0
-    assert archive.data.steps[3].solution[0].solution_volume == 0.075
+    assert archive.data.steps[3].solution[0].solution_volume.magnitude == 0.075
     list(archive.m_traverse())
 
 
